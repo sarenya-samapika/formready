@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { checkFile } from "./check.ts";
 import { createLimiter, handleNotice, parseReply, GROQ_MODEL } from "./notice.ts";
 import { MAX_NOTICE_CHARS, SAMPLE_NOTICE } from "./sampleNotice.ts";
+import { SAMPLE_RESULT } from "./sampleResult.ts";
 
 const empty = {
   formats: [], otherFormats: [], minSize: null, minSizeUnit: null, maxSize: null, maxSizeUnit: null,
@@ -119,4 +120,25 @@ test("rate limits per client and overall, then recovers", () => {
   assert.deepEqual([allow("a", 0), allow("a", 1), allow("a", 2)], [true, true, false]);
   assert.deepEqual([allow("b", 3), allow("c", 4)], [true, false]);
   assert.equal(allow("a", 1001), true);
+});
+
+test("the saved sample result is what the parser makes from the sample notice", () => {
+  // Turn each saved rule back into a model reply; parsing it must give the same rule.
+  const uploads = SAMPLE_RESULT.map((rule) =>
+    upload({
+      label: rule.label,
+      type: rule.type,
+      formats: rule.formats,
+      minSize: rule.minKB ?? null,
+      minSizeUnit: rule.minKB === undefined ? null : "KB",
+      // The certificate's limit is written as 1 MB in the notice.
+      maxSize: rule.maxKB === 1024 ? 1 : (rule.maxKB ?? null),
+      maxSizeUnit: rule.maxKB === 1024 ? "MB" : "KB",
+      widthPx: rule.widthPx ?? null,
+      heightPx: rule.heightPx ?? null,
+      physicalSize: rule.notes ? "10 cm x 15 cm" : null,
+      sourceSentences: rule.source,
+    }),
+  );
+  assert.deepEqual(parseReply(reply(...uploads), SAMPLE_NOTICE), SAMPLE_RESULT);
 });

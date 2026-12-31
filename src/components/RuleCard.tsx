@@ -58,7 +58,7 @@ export function RuleCard(props: Props) {
   const fixing = source !== undefined && fixingUrl === url;
 
   return (
-    <section aria-label={rule.label} className={`space-y-4 rounded-2xl border-2 p-4 ${style.card}`}>
+    <section aria-label={rule.label} className={`space-y-4 rounded-2xl border-2 p-4 wrap-anywhere ${style.card}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">

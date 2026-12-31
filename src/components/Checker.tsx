@@ -5,6 +5,7 @@ import { checkFile } from "@/lib/check";
 import { readFile, type LoadedFile } from "@/lib/readFile";
 import { SAMPLE_RULES, type Rule } from "@/lib/rules";
 import type { ParsedRule } from "@/lib/notice";
+import { DownloadAll } from "./DownloadAll";
 import type { Fixed } from "./FixedResult";
 import { NoticeBox } from "./NoticeBox";
 import { RuleCard, type CardStatus } from "./RuleCard";
@@ -109,15 +110,29 @@ export function Checker() {
     return { rule, file, fixed, checks, status };
   });
   const ready = cards.filter((c) => c.status === "passed").length;
+  const allReady = cards.length > 0 && ready === cards.length;
+  const problems = { empty: "no file yet", checking: "still checking", failed: "failed a check", passed: undefined };
+  const zipItems = cards.map(({ rule, file, fixed, status }) => ({
+    id: rule.id,
+    label: rule.label,
+    file: fixed?.file ?? file,
+    problem: problems[status],
+  }));
 
   return (
     <>
       <NoticeBox onRules={replaceRules} />
       <p
         role="status"
-        className="sticky top-0 z-10 border-y border-slate-200 bg-white py-3 text-center text-lg font-semibold"
+        className={`sticky top-0 z-10 border-y py-3 text-center text-lg font-semibold ${
+          allReady ? "border-green-800 bg-green-700 text-white" : "border-slate-200 bg-white"
+        }`}
       >
-        {cards.length ? `${ready} of ${cards.length} files ready` : "No rules yet"}
+        {allReady
+          ? `✓ All files ready (${ready} of ${cards.length})`
+          : cards.length
+            ? `${ready} of ${cards.length} files ready`
+            : "No rules yet"}
       </p>
       <div className="grid items-start gap-4 p-4 md:grid-cols-2">
         {cards.map(({ rule, ...card }) => (
@@ -134,6 +149,7 @@ export function Checker() {
           />
         ))}
       </div>
+      {cards.length > 0 && <DownloadAll items={zipItems} />}
       <div className="px-4 pb-8">
         <button type="button" onClick={addRule} className="min-h-12 w-full rounded-lg border border-slate-400 bg-white font-semibold">
           Add rule

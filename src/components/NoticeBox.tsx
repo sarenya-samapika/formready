@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ParsedRule } from "@/lib/notice";
 import { MAX_NOTICE_CHARS, SAMPLE_NOTICE } from "@/lib/sampleNotice";
+import { SAMPLE_RESULT } from "@/lib/sampleResult";
 
 type Props = { onRules: (rules: ParsedRule[], sample: boolean) => void };
 
@@ -12,7 +13,16 @@ export function NoticeBox({ onRules }: Props) {
   const isSample = notice === SAMPLE_NOTICE;
   const tooLong = notice.length > MAX_NOTICE_CHARS;
 
+  const checkWarning = "AI can make mistakes: compare every rule with your notice.";
+
   async function makeChecklist() {
+    // The unchanged sample has a saved answer, so it never uses up the AI limit.
+    if (isSample) {
+      onRules(SAMPLE_RESULT, true);
+      setError("");
+      setDone(`Saved sample result. ${checkWarning}`);
+      return;
+    }
     setWorking(true);
     setError("");
     setDone("");
@@ -26,8 +36,8 @@ export function NoticeBox({ onRules }: Props) {
       if (!response.ok || !body.rules) {
         setError(body.error ?? "Something went wrong. You can still edit the rules yourself.");
       } else {
-        onRules(body.rules, isSample);
-        setDone("Checklist made. AI can make mistakes: compare every rule with your notice.");
+        onRules(body.rules, false);
+        setDone(`Checklist made. ${checkWarning}`);
       }
     } catch {
       setError("Could not reach the server. Check your connection. You can still edit the rules yourself.");

@@ -24,9 +24,12 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/lib/notice.ts`: server-side notice parser (Groq call, schema, reply validation,
   rate limiter), tested with a mocked reply in `src/lib/notice.test.ts`
 - `src/lib/sampleNotice.ts`: the made-up sample notice and the length limit
+- `src/lib/sampleResult.ts`: saved AI result for the unchanged sample notice
+- `src/lib/zip.ts`: pure ZIP builder and file naming, tested in `src/lib/zip.test.ts`
 - `src/app/api/rules/route.ts`: POST route that reads `GROQ_API_KEY` and calls the parser
 - `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`,
-  `FixPanel` (crop box), `FixedResult` (before/after, Download), `NoticeBox`
+  `FixPanel` (crop box), `FixedResult` (before/after, Download), `NoticeBox`,
+  `DownloadAll` (ZIP button and not-ready list)
 - `src/app/page.tsx`: the page
 
 ### Commands
@@ -57,6 +60,18 @@ document (PDF allowed, format and size only, no Fix it). Rules can be added and 
 Limits: 8000 characters; 5 requests a minute per client, 10 a minute and 100 a day overall
 (in memory). On any AI error the existing rules stay.
 
+### Finished (Part 4: ZIP and sample)
+"Download all as ZIP" is built in the browser (no library, files stored uncompressed). It
+holds passing files only, using the fixed version if there is one. Names come from the rule
+label (`photo.jpg`, repeats get `-2`); the extension follows the real format. Rules that
+aren't ready are listed with the reason. The status bar turns green: "All files ready".
+The unchanged sample notice uses `SAMPLE_RESULT` (no server call), labelled "Saved sample
+result". If the sample text, prompt or parser changes, update the saved result.
+
 ### Left to build
-- ZIP download of the ready files, created in the browser
 - Polish
+
+### Known limits
+- Crop box has no pinch zoom (slider only)
+- Damaged or cut-off PDFs are not detected
+- Not yet tried on a real phone, Safari or Firefox

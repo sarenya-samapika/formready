@@ -8,6 +8,8 @@ const PREVIEW_TYPES = { jpeg: "image/jpeg", png: "image/png", gif: "image/gif", 
 
 export type LoadedFile = {
   name: string;
+  /** The file itself, for the ZIP download. It stays on this device. */
+  blob: File;
   info: FileInfo;
   /** Object URL of a decodable image. The caller must revoke it. */
   previewUrl?: string;
@@ -15,7 +17,7 @@ export type LoadedFile = {
 
 export async function readFile(file: File): Promise<LoadedFile> {
   const info: FileInfo = { sizeBytes: file.size, format: null, corrupt: false };
-  const loaded: LoadedFile = { name: file.name, info };
+  const loaded: LoadedFile = { name: file.name, blob: file, info };
   try {
     const tooBig = file.size > MAX_DECODE_BYTES;
     const bytes = new Uint8Array(await (tooBig ? file.slice(0, 16) : file).arrayBuffer());
