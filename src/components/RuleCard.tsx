@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { FORMAT_NAMES, dimensionRequirement, sizeRequirement, type Check } from "@/lib/check";
+import type { LoadedFile } from "@/lib/readFile";
+import type { Rule } from "@/lib/rules";
+import { RuleEditor } from "./RuleEditor";
+
+export type CardStatus = "empty" | "checking" | "failed" | "passed";
+
+const STATUS = {
+  empty: { icon: "○", text: "No file yet", card: "border-slate-300 bg-slate-100", badge: "bg-slate-600" },
+  checking: { icon: "…", text: "Checking", card: "border-slate-300 bg-slate-100", badge: "bg-slate-600" },
+  failed: { icon: "✕", text: "Failed", card: "border-red-600 bg-red-50", badge: "bg-red-700" },
+  passed: { icon: "✓", text: "Ready", card: "border-green-600 bg-green-50", badge: "bg-green-700" },
+};
+
+type Props = {
+  rule: Rule;
+  file?: LoadedFile;
+  status: CardStatus;
+  checks: Check[];
+  onFile: (file: File) => void;
+  onRemove: () => void;
+  onRuleChange: (rule: Rule) => void;
+};
+
+export function RuleCard({ rule, file, status, checks, onFile, onRemove, onRuleChange }: Props) {
+  const [dragging, setDragging] = useState(false);
+  const style = STATUS[status];
+  const requirements = [
+    rule.formats?.map((f) => FORMAT_NAMES[f]).join(" or "),
+    sizeRequirement(rule),
+    dimensionRequirement(rule),
+  ].filter(Boolean);
+
+  return (
+    <section aria-label={rule.label} className={`space-y-4 rounded-2xl border-2 p-4 ${style.card}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+            {rule.label}
+            <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase text-amber-900">
+              Sample
+            </span>
+          </h2>
+          <p className="text-sm text-slate-600">{requirements.join(" · ") || "No limits set"}</p>
+        </div>
+        <p className={`shrink-0 rounded-full px-3 py-1 text-sm font-semibold text-white ${style.badge}`}>
+          <span aria-hidden="true">{style.icon} </span>
+          {style.text}
+        </p>
+      </div>
+
+      <label
+        className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center focus-within:outline-2 focus-within:outline-blue-600 ${
+          dragging ? "border-blue-600 bg-blue-50" : "border-slate-400 bg-white"
+        }`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDragging(false);
+          const dropped = e.dataTransfer.files[0];
+          if (dropped) onFile(dropped);
+        }}
+      >
+        {file?.previewUrl && (
+          // A local object URL, so next/image would add nothing.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={file.previewUrl} alt={`Preview of ${file.name}`} className="max-h-48 max-w-full" />
+        )}
+        {file && !file.previewUrl && <span className="text-sm text-slate-600">No preview available</span>}
+        {file && <span className="max-w-full break-all text-sm text-slate-700">{file.name}</span>}
+        <span className="flex min-h-12 items-center rounded-lg bg-blue-700 px-5 font-semibold text-white">
+          {file ? "Replace file" : "Choose file"}
+        </span>
+        <span className="text-sm text-slate-600">or drag and drop it here</span>
+        <input
+          type="file"
+          className="sr-only"
+          accept={rule.formats?.map((f) => `image/${f}`).join(",")}
+          onChange={(e) => {
+            const picked = e.target.files?.[0];
+            if (picked) onFile(picked);
+            e.target.value = ""; // lets the same file be picked again
+          }}
+        />
+      </label>
+
+      <div aria-live="polite">
+        {checks.length > 0 && (
+          <ul className="space-y-2">
+            {checks.map((check) => (
+              <li key={check.name} className="flex gap-3 rounded-lg bg-white p-3">
+                <span aria-hidden="true" className={`font-bold ${check.passed ? "text-green-700" : "text-red-700"}`}>
+                  {check.passed ? "✓" : "✕"}
+                </span>
+                <span>
+                  <strong>
+                    {check.name} – {check.passed ? "Pass" : "Fail"}
+                  </strong>
+                  <br />
+                  {check.message}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {file && (
+        <button type="button" onClick={onRemove} className="min-h-12 w-full rounded-lg border border-slate-400 bg-white font-medium">
+          Remove file
+        </button>
+      )}
+
+      <RuleEditor rule={rule} onChange={onRuleChange} />
+    </section>
+  );
+}
