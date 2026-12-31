@@ -1,19 +1,19 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Next, Fraunces } from "next/font/google";
+import { Fraunces, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
 // next/font serves these from this site, so visitors make no request to Google.
 const heading = Fraunces({ subsets: ["latin"], variable: "--font-heading" });
-const body = Atkinson_Hyperlegible_Next({ subsets: ["latin"], variable: "--font-body", adjustFontFallback: false });
+const body = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-body" });
 
 export const metadata: Metadata = {
   title: "FormReady – check exam form photos and signatures before you upload",
   description:
-    "Check and fix your photo, signature and documents against exam and job application upload rules. Your files never leave your device.",
+    "Check and fix your photo, signature and documents against exam and job application upload rules. Your files stay on your device.",
   applicationName: "FormReady",
 };
 
-export const viewport: Viewport = { themeColor: "#f7f4ec" };
+export const viewport: Viewport = { themeColor: "#f5ecdb" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -29,7 +29,7 @@ export function RuleEditor({ rule, onChange, onClose }: Props) {
       onKeyDown={(e) => {
         if (e.key === "Escape") onClose();
       }}
-      className="space-y-4 rounded-xl border-2 border-ink bg-paper p-4"
+      className="space-y-4 rounded-xl border-3 border-ink bg-paper p-3"
     >
         <label className="block text-sm font-bold">
           Label

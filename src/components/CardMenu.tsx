@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type Ref } from "react";
 
 type Props = { label: string; buttonRef: Ref<HTMLButtonElement>; onEdit: () => void; onDelete: () => void };
 
-/** The quiet "more" button on a card, holding Edit and Delete. */
+/** The quiet "more" button on a rule, holding Edit and Delete. */
 export function CardMenu({ label, buttonRef, onEdit, onDelete }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -16,7 +16,7 @@ export function CardMenu({ label, buttonRef, onEdit, onDelete }: Props) {
     return () => window.removeEventListener("pointerdown", outside);
   }, [open]);
 
-  const item = "flex min-h-12 w-full items-center px-4 text-left font-bold hover:bg-paper";
+  const item = "flex min-h-12 w-full items-center px-4 text-left text-sm font-bold hover:bg-paper";
 
   return (
     <div
@@ -38,7 +38,7 @@ export function CardMenu({ label, buttonRef, onEdit, onDelete }: Props) {
         aria-label={`Options for ${label || "this rule"}`}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="-mr-2 flex size-11 items-center justify-center rounded-lg text-ink-soft hover:bg-paper"
+        className="-mr-2 flex size-11 items-center justify-center rounded-lg hover:bg-paper"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6" fill="currentColor">
           <circle cx="5" cy="12" r="2" />
@@ -47,7 +47,7 @@ export function CardMenu({ label, buttonRef, onEdit, onDelete }: Props) {
         </svg>
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-20 w-44 overflow-hidden rounded-lg border border-edge bg-white py-1 shadow-lg">
+        <div className="absolute top-full right-0 z-20 w-44 panel-sm overflow-hidden py-1">
           <button
             type="button"
             className={item}

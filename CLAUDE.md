@@ -27,12 +27,13 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/lib/sampleResult.ts`: saved AI result for the unchanged sample notice
 - `src/lib/zip.ts`: pure ZIP builder and file naming, tested in `src/lib/zip.test.ts`
 - `src/app/api/rules/route.ts`: POST route that reads `GROQ_API_KEY` and calls the parser
-- `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`,
-  `FixPanel` (crop box), `FixedResult` (before/after, Download), `NoticeBox`,
-  `DownloadAll` (ZIP button, not-ready list, all-ready panel), `CardMenu` (Edit and Delete),
-  `Step` (numbered section)
-- `src/app/page.tsx`: hero and footer; `layout.tsx`: title, description, fonts;
-  `globals.css`: colours, button and stamp classes; `icon.svg`: favicon
+- `src/components/`: `Checker` (state, header, headline, three columns), `Tracker`
+  (3 steps), `Column`, `RuleRow` (rule in column 1: Edit, Delete, source sentences),
+  `RuleCard` (file card), `RuleEditor`, `FixPanel` (crop box), `FixedResult`
+  (before/after, Download), `NoticeBox`, `DownloadAll` (summary ring, file list, ZIP
+  button), `CardMenu` (the "..." menu), `Icon` (line-icon set)
+- `src/app/page.tsx`: footer; `layout.tsx`: title, description, fonts;
+  `globals.css`: colours, shadows, panel, button and stamp classes; `icon.svg`: favicon
 
 ### Commands
 `npm.cmd run dev` (http://localhost:3000), `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`
@@ -70,20 +71,27 @@ aren't ready are listed with the reason. The status bar turns green: "All files 
 The unchanged sample notice uses `SAMPLE_RESULT` (no server call), labelled "Saved sample
 result". If the sample text, prompt or parser changes, update the saved result.
 
-### Finished (Part 5: redesign)
-"Calm exam desk" look. A passing card gets an animated rubber stamp "READY" (no animation
-with reduced motion). Three steps: Paste notice, Add files, Download. Sticky progress bar.
-Cards show name, rules, status, then failed checks and "Fix it"; passed checks and notice
-sentences are collapsed; Edit and Delete are in the "..." menu. Checking, fixing, parsing
-and ZIP code (`src/lib`) were not changed.
+### Finished (Part 5 and 6: redesigns)
+Part 6 replaced the Part 5 look, following `C:\projects\mockup.jpeg` (outside the repo).
+Header (logo, privacy badge, Try sample notice), headline, a step tracker that follows
+real progress (notice read, all ready, ZIP downloaded), then three columns from 1024 px
+(one column below): notice and rules, file cards, download summary. A passing file gets a
+tilted "PASS" stamp on its thumbnail or After picture (no animation with reduced motion).
+Edit, Delete, Add rule and source sentences are in column 1; rule notes show on the file
+card. Checking, fixing, parsing and ZIP code (`src/lib`) were not changed.
+The mockup's invented claims (rule count, "100% client-side", "zero server uploads",
+version number, validation report) were left out on purpose; don't add them.
+Git tags: `working-before-redesign` (before Part 5), `working-before-mockup-redesign`.
 
 ### Design rules
-- Colours are tokens in `globals.css`: paper background, white cards, navy `ink`.
-- Green only for ready, red only for failed or errors. Warnings and notes use the navy
-  `.note` style; the Sample badge uses `.tag`.
-- Fonts via `next/font`: Fraunces (headings), Atkinson Hyperlegible Next (body).
-- No purple gradients, glass effects or emoji.
-- Must work at 375 px and 1440 px, by keyboard, with readable contrast.
+- Colours are tokens in `globals.css`: cream `paper`, off-white `card`, `ink`, `blue`.
+- 3px ink borders, rounded corners, hard offset shadows with no blur. Buttons press down.
+- Blue for main buttons and the current step. Green only for pass, red only for problems.
+  Notes use `.note`; the Sample badge uses `.tag`.
+- Fonts via `next/font`: Fraunces (logo, headline, big count), IBM Plex Mono (the rest).
+- One line-icon set (`Icon.tsx`). No emoji, gradients or glass effects. No made-up data.
+- Keep "Only the notice text is sent to AI". Footer: "Built for HackMas 2026".
+- Must work at 375, 768 and 1440 px, by keyboard, with readable contrast.
 
 ### Left to build
 - Nothing planned

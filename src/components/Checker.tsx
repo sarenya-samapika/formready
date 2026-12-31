@@ -5,11 +5,14 @@ import { checkFile } from "@/lib/check";
 import { readFile, type LoadedFile } from "@/lib/readFile";
 import { SAMPLE_RULES, type Rule } from "@/lib/rules";
 import type { ParsedRule } from "@/lib/notice";
+import { Column } from "./Column";
 import { DownloadAll } from "./DownloadAll";
 import type { Fixed } from "./FixedResult";
-import { NoticeBox } from "./NoticeBox";
+import { Icon } from "./Icon";
+import { NoticeBox, type NoticeHandle } from "./NoticeBox";
 import { RuleCard, type CardStatus } from "./RuleCard";
-import { Step } from "./Step";
+import { RuleRow } from "./RuleRow";
+import { Tracker } from "./Tracker";
 
 export function Checker() {
   const [rules, setRules] = useState(SAMPLE_RULES);
@@ -19,7 +22,11 @@ export function Checker() {
   // Newest request per card, so a slow earlier file cannot overwrite a later one.
   const latest = useRef<Record<string, number>>({});
   const nextId = useRef(0);
-  const filesHeading = useRef<HTMLHeadingElement>(null);
+  const rulesHeading = useRef<HTMLHeadingElement>(null);
+  const noticeBox = useRef<NoticeHandle>(null);
+  // For the step tracker.
+  const [noticeRead, setNoticeRead] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
 
   // A file dropped outside a card would otherwise replace the page.
   useEffect(() => {
@@ -33,6 +40,7 @@ export function Checker() {
   }, []);
 
   function setFix(id: string, next?: Fixed) {
+    setDownloaded(false); // what was downloaded is no longer what is on screen
     setFixes((current) => {
       const old = current[id]?.file.previewUrl;
       if (old && old !== next?.file.previewUrl) URL.revokeObjectURL(old);
@@ -72,7 +80,8 @@ export function Checker() {
   function deleteRule(id: string) {
     handleRemove(id);
     setRules((all) => all.filter((r) => r.id !== id));
-    filesHeading.current?.focus(); // the card that had focus is gone
+    setDownloaded(false);
+    rulesHeading.current?.focus(); // the row that had focus is gone
   }
 
   const newId = () => `rule-${++nextId.current}`;
@@ -80,9 +89,11 @@ export function Checker() {
   function replaceRules(parsed: ParsedRule[], sample: boolean) {
     rules.forEach((r) => handleRemove(r.id));
     setRules(parsed.map((rule) => ({ ...rule, id: newId(), sample })));
+    setNoticeRead(true);
   }
 
   function addRule() {
+    setDownloaded(false);
     setRules((all) => [...all, { id: newId(), type: "photo", label: "New upload", formats: ["jpeg"] }]);
   }
 
@@ -122,64 +133,100 @@ export function Checker() {
     problem: problems[status],
   }));
 
-  const summary = allReady
-    ? `All files ready (${ready} of ${cards.length})`
-    : cards.length
-      ? `${ready} of ${cards.length} files ready`
-      : "No rules yet";
+  const started = noticeRead || cards.some((c) => c.file);
+  const steps = [
+    { label: "Paste notice", done: noticeRead },
+    { label: "Check files", done: allReady },
+    { label: "Download ZIP", done: allReady && downloaded },
+  ];
 
   return (
     <>
-      <Step number={1} title="Paste notice">
-        <NoticeBox onRules={replaceRules} />
-      </Step>
-
-      {/* Stays in view through steps 2 and 3. */}
-      <div
-        className={`sticky top-0 z-10 -mx-4 mt-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 ${
-          allReady ? "border-ready bg-ready text-white" : "border-line bg-paper"
-        }`}
-      >
-        <p role="status" className="font-bold">
-          {summary}
-        </p>
-        <div aria-hidden="true" className={`mt-1 h-2 overflow-hidden rounded-full ${allReady ? "bg-white/30" : "bg-line"}`}>
-          <div
-            className={`h-full rounded-full transition-[width] duration-500 ${allReady ? "bg-white" : "bg-ready"}`}
-            style={{ width: `${cards.length ? (ready / cards.length) * 100 : 0}%` }}
-          />
+      <header className="panel flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between md:px-5">
+        <div>
+          <p className="flex items-center gap-2 font-display text-3xl font-bold">
+            FormReady
+            <Icon name="fileCheck" className="size-7 text-blue" />
+          </p>
+          <p className="text-xs text-ink-soft uppercase">Exam application file checker</p>
         </div>
-      </div>
-
-      <Step number={2} title="Add files" headingRef={filesHeading}>
-        <p className="-mt-1 mb-3 text-ink-soft">
-          {rules.some((r) => r.sample)
-            ? "Cards marked Sample are examples. Paste your notice, or edit a card from its ⋯ menu."
-            : "Compare each card with your notice. You can edit a card from its ⋯ menu."}
-        </p>
-        <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {cards.map(({ rule, ...card }) => (
-            <RuleCard
-              key={rule.id}
-              rule={rule}
-              {...card}
-              onFile={(file) => handleFile(rule.id, file)}
-              onRemove={() => handleRemove(rule.id)}
-              onDelete={() => deleteRule(rule.id)}
-              onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
-              onDiscardFix={() => setFix(rule.id)}
-              onRuleChange={(next: Rule) => setRules((all) => all.map((r) => (r.id === next.id ? next : r)))}
-            />
-          ))}
+        <div className="flex flex-col items-start gap-3 md:items-end lg:flex-row lg:items-center">
+          <p className="flex items-center gap-2 rounded-full border-2 border-edge bg-paper px-3 py-1 text-xs font-medium">
+            <Icon name="lock" className="size-4" />
+            Your files stay on your device
+          </p>
+          <button type="button" onClick={() => noticeBox.current?.loadSample()} className="btn btn-primary">
+            Try sample notice
+          </button>
         </div>
-        <button type="button" onClick={addRule} className="btn btn-secondary mt-4 w-full border-dashed sm:w-auto">
-          Add rule
-        </button>
-      </Step>
+      </header>
 
-      <Step number={3} title="Download">
-        <DownloadAll items={zipItems} allReady={allReady} />
-      </Step>
+      <main>
+        <div className="mt-8 text-center lg:mt-10">
+          <h1 className="font-display text-3xl leading-tight font-bold text-balance sm:text-4xl lg:text-[2.75rem]">
+            Because a 2&nbsp;KB mistake shouldn’t cost you an exam.
+          </h1>
+          <p className="mx-auto mt-3 max-w-3xl text-sm text-balance text-ink-soft sm:text-base">
+            Paste your exam notice, check your files, and fix image sizes and dimensions.
+          </p>
+        </div>
+
+        <Tracker steps={steps} current={allReady ? 2 : started ? 1 : 0} />
+
+        <div className="mx-auto mt-8 grid max-w-2xl items-start gap-8 lg:mt-12 lg:max-w-none lg:grid-cols-3 lg:gap-6 xl:gap-8">
+          <Column number={1} title="Notice and rules">
+            <div className="panel space-y-5 p-4">
+              <NoticeBox ref={noticeBox} onRules={replaceRules} />
+              <div className="space-y-3">
+                <h3 ref={rulesHeading} tabIndex={-1} className="font-bold uppercase">
+                  {noticeRead ? "Extracted rules" : "Rules"}
+                </h3>
+                {rules.some((r) => r.sample) && (
+                  <p className="text-xs text-ink-soft">Rules marked Sample are examples. Compare them with your notice.</p>
+                )}
+                <ul className="space-y-3">
+                  {rules.map((rule) => (
+                    <RuleRow
+                      key={rule.id}
+                      rule={rule}
+                      onChange={(next: Rule) => {
+                        setDownloaded(false);
+                        setRules((all) => all.map((r) => (r.id === next.id ? next : r)));
+                      }}
+                      onDelete={() => deleteRule(rule.id)}
+                    />
+                  ))}
+                </ul>
+                <button type="button" onClick={addRule} className="btn btn-secondary">
+                  <Icon name="plus" />
+                  Add rule
+                </button>
+              </div>
+            </div>
+          </Column>
+
+          <Column number={2} title="Your files">
+            <div className="space-y-5">
+              {cards.map(({ rule, ...card }) => (
+                <RuleCard
+                  key={rule.id}
+                  rule={rule}
+                  {...card}
+                  onFile={(file) => handleFile(rule.id, file)}
+                  onRemove={() => handleRemove(rule.id)}
+                  onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
+                  onDiscardFix={() => setFix(rule.id)}
+                />
+              ))}
+              {!cards.length && <p className="note">Add a rule to get a file card.</p>}
+            </div>
+          </Column>
+
+          <Column number={3} title="Download summary" className="lg:[@media(min-height:48rem)]:sticky lg:top-4">
+            <DownloadAll items={zipItems} onDownload={() => setDownloaded(true)} />
+          </Column>
+        </div>
+      </main>
     </>
   );
 }

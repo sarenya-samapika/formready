@@ -84,7 +84,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
   
 
   return (
-    <div className="space-y-3 rounded-xl border border-line bg-paper p-3">
+    <div className="space-y-3 rounded-xl border-3 border-ink bg-paper p-3">
       {problem ? (
         <p role="alert" className="font-bold text-failed">
           {problem}
@@ -97,7 +97,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
             tabIndex={0}
             role="group"
             aria-label="Crop box. Arrow keys move it, plus and minus zoom."
-            className="relative mx-auto cursor-move touch-none select-none overflow-hidden bg-white ring-1 ring-edge"
+            className="relative mx-auto cursor-move touch-none select-none overflow-hidden bg-white ring-2 ring-ink"
             // As wide as fits, but never taller than 20rem.
             style={{ aspectRatio: aspect, width: `min(100%, ${20 * aspect}rem)` }}
             onPointerDown={(e) => {
@@ -139,7 +139,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
               }}
             />
             <div
-              className="absolute border-2 border-white outline-2 outline-ink shadow-[0_0_0_9999px_rgba(15,23,42,0.6)]"
+              className="absolute border-2 border-white outline-2 outline-ink shadow-[0_0_0_9999px_rgba(26,26,26,0.6)]"
               style={{
                 left: percent(crop.x - area.x, area.width),
                 top: percent(crop.y - area.y, area.height),
