@@ -2,7 +2,7 @@ import { FORMAT_NAMES, formatKB } from "@/lib/check";
 import type { LoadedFile } from "@/lib/readFile";
 
 /** `sourceUrl` says which original this was made from. */
-export type Fixed = { sourceUrl: string; file: LoadedFile; notes: string[] };
+export type Fixed = { sourceUrl: string; file: LoadedFile; notes: string[]; warning?: string };
 
 function Version({ title, file }: { title: string; file: LoadedFile }) {
   const { format, sizeBytes, width, height } = file.info;
@@ -11,7 +11,7 @@ function Version({ title, file }: { title: string; file: LoadedFile }) {
       <figcaption className="font-semibold">{title}</figcaption>
       {/* A local object URL, so next/image would add nothing. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={file.previewUrl} alt={`${title}: ${file.name}`} className="h-32 max-w-full object-contain" />
+      <img src={file.previewUrl} alt={`${title}: ${file.name}`} className="max-h-32 max-w-full border border-slate-400" />
       <span className="text-sm text-slate-700">
         {format ? FORMAT_NAMES[format] : "Unknown type"} · {formatKB(sizeBytes)}
         <br />
@@ -30,6 +30,9 @@ export function FixedResult({ original, fixed, passed, onDiscard }: Props) {
         <Version title="Before" file={original} />
         <Version title="After" file={fixed.file} />
       </div>
+      {fixed.warning && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{fixed.warning}</p>
+      )}
       {fixed.notes.map((note) => (
         <p key={note} className="text-sm text-slate-700">
           {note}

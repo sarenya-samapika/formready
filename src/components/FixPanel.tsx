@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { MAX_ZOOM, centredView, cropAspect, cropRect, defaultView, fitZoom, outputSize, ruleProblem, type CropView, type Size } from "@/lib/fix";
+import { MAX_ZOOM, centredView, cropAspect, cropRect, defaultView, fitZoom, outputSize, ruleProblem, whiteBarsWarning, type CropView, type Size } from "@/lib/fix";
 import { fixImage } from "@/lib/fixImage";
 import type { Rule } from "@/lib/rules";
 
@@ -7,7 +7,7 @@ type Props = {
   rule: Rule;
   url: string;
   source: Size;
-  onFixed: (bytes: Uint8Array<ArrayBuffer>, notes: string[]) => Promise<void>;
+  onFixed: (bytes: Uint8Array<ArrayBuffer>, notes: string[], warning?: string) => Promise<void>;
   onCancel: () => void;
 };
 
@@ -72,7 +72,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
       if (result.size.width > crop.width * 1.05) notes.push("The crop was enlarged, so it may look blurry.");
       if (result.quality < 0.4) notes.push("Quality was lowered a lot. Check that the image is still clear.");
       if (result.padded) notes.push("Harmless filler was added to reach the minimum size. The picture is unchanged.");
-      await onFixed(result.bytes, notes);
+      await onFixed(result.bytes, notes, whiteBarsWarning(rule, source, crop, result.size));
     }
     setWorking(false);
   }

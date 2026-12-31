@@ -39,7 +39,8 @@ minimum KB, white background, EXIF rotation. The result is read back and re-chec
 appears only if it passes. Without required dimensions, a too-large image is also shrunk.
 The box can zoom out past the image to "Fit whole image", with white borders. Rules with
 `fitWholeImage` (the sample signature) start that way; others start cropped. The notice
-parser should set `fitWholeImage` on signature rules.
+parser should set `fitWholeImage` on signature rules. Rules without it count as photo rules:
+they warn when the result has white bars. Before/After previews have a grey border.
 
 ### Left to build
 - Notice parser using Groq: turn a form's notice into rules. Send only the notice,

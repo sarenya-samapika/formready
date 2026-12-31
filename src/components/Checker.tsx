@@ -64,10 +64,16 @@ export function Checker() {
   }
 
   /** Read the fixed file back like any chosen file, so it gets the same checks. */
-  async function handleFixed(rule: Rule, sourceUrl: string, bytes: Uint8Array<ArrayBuffer>, notes: string[]) {
+  async function handleFixed(
+    rule: Rule,
+    sourceUrl: string,
+    bytes: Uint8Array<ArrayBuffer>,
+    notes: string[],
+    warning?: string,
+  ) {
     const name = `${rule.label.trim().replace(/[^\p{L}\p{M}\p{N}]+/gu, "-") || "file"}-fixed.jpg`;
     const loaded = await readFile(new File([bytes], name, { type: "image/jpeg" }));
-    setFix(rule.id, { sourceUrl, file: loaded, notes });
+    setFix(rule.id, { sourceUrl, file: loaded, notes, warning });
   }
 
   // Results are worked out on each render, so editing a rule re-checks at once.
@@ -100,7 +106,7 @@ export function Checker() {
             {...card}
             onFile={(file) => handleFile(rule.id, file)}
             onRemove={() => handleRemove(rule.id)}
-            onFixed={(url, bytes, notes) => handleFixed(rule, url, bytes, notes)}
+            onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
             onDiscardFix={() => setFix(rule.id)}
             onRuleChange={(next: Rule) => setRules((all) => all.map((r) => (r.id === next.id ? next : r)))}
           />

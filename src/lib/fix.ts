@@ -66,6 +66,23 @@ export function outputSize({ widthPx, heightPx }: Rule, crop: Size): Size {
   };
 }
 
+/**
+ * A gentle warning when a photo rule's result has white bars. Judged from where
+ * the crop box is, so a photo taken against a white wall is not flagged.
+ */
+export function whiteBarsWarning(rule: Rule, source: Size, crop: Crop, output: Size): string | undefined {
+  if (rule.fitWholeImage) return; // signatures are meant to be padded
+  const widest = (past: number, box: number, pixels: number) => (Math.max(0, past) / box) * pixels;
+  const bar = Math.max(
+    widest(-crop.x, crop.width, output.width),
+    widest(crop.x + crop.width - source.width, crop.width, output.width),
+    widest(-crop.y, crop.height, output.height),
+    widest(crop.y + crop.height - source.height, crop.height, output.height),
+  );
+  // Under half a pixel would not be visible.
+  if (bar >= 0.5) return "This photo has white bars. Use Fill box for passport-style photos.";
+}
+
 /** Why no image could ever be fixed to meet this rule, or null if it can be tried. */
 export function ruleProblem(rule: Rule): string | null {
   const { formats, minKB, maxKB, widthPx, heightPx } = rule;

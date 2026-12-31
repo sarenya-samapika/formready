@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkFile, detectFormat, isTruncated } from "./check.ts";
-import { centredView, cropAspect, cropRect, defaultView, fitZoom, makeJpeg, outputSize, padJpeg, ruleProblem, type Encode } from "./fix.ts";
+import { centredView, cropAspect, cropRect, defaultView, fitZoom, makeJpeg, outputSize, padJpeg, ruleProblem, whiteBarsWarning, type Encode } from "./fix.ts";
 import { SAMPLE_RULES, type Rule } from "./rules.ts";
 
 const photo = SAMPLE_RULES[0];
@@ -54,6 +54,27 @@ test("signatures start fitted and photos start cropped", () => {
   const crop = cropRect(source, cropAspect(signatureRule, source), defaultView(signatureRule, source));
   assert.ok(crop.x <= 0 && crop.y <= 0);
   assert.ok(crop.x + crop.width >= source.width && crop.y + crop.height >= source.height);
+});
+
+test("photo rules always start on Fill box, whatever the image's shape", () => {
+  for (const shape of [source, { width: 3000, height: 4000 }, { width: 5000, height: 500 }]) {
+    const crop = cropRect(shape, cropAspect(photo, shape), defaultView(photo, shape));
+    assert.equal(defaultView(photo, shape).zoom, 1);
+    assert.equal(whiteBarsWarning(photo, shape, crop, outputSize(photo, crop)), undefined);
+  }
+});
+
+test("warns about white bars on photos, but not on signatures", () => {
+  const [photoRule, signatureRule] = SAMPLE_RULES;
+  const warn = (rule: Rule, zoom: number) => {
+    const crop = cropRect(source, cropAspect(rule, source), { ...centredView(source), zoom });
+    return whiteBarsWarning(rule, source, crop, outputSize(rule, crop));
+  };
+  assert.match(warn(photoRule, 0)!, /white bars/);
+  assert.equal(warn(photoRule, 1), undefined);
+  assert.equal(warn(photoRule, 2), undefined);
+  assert.equal(warn(photoRule, 0.999), undefined); // too thin to see
+  assert.equal(warn(signatureRule, 0), undefined);
 });
 
 test("the output size is exact, or follows the crop's shape", () => {

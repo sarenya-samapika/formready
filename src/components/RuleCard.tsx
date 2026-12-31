@@ -23,7 +23,7 @@ type Props = {
   checks: Check[];
   onFile: (file: File) => void;
   onRemove: () => void;
-  onFixed: (sourceUrl: string, bytes: Uint8Array<ArrayBuffer>, notes: string[]) => Promise<void>;
+  onFixed: (sourceUrl: string, bytes: Uint8Array<ArrayBuffer>, notes: string[], warning?: string) => Promise<void>;
   onDiscardFix: () => void;
   onRuleChange: (rule: Rule) => void;
 };
@@ -141,8 +141,8 @@ export function RuleCard(props: Props) {
           rule={rule}
           url={url!}
           source={source}
-          onFixed={async (bytes, notes) => {
-            await onFixed(url!, bytes, notes);
+          onFixed={async (bytes, notes, warning) => {
+            await onFixed(url!, bytes, notes, warning);
             setFixingUrl(undefined);
           }}
           onCancel={() => setFixingUrl(undefined)}
