@@ -42,7 +42,7 @@ export function DownloadAll({ items, onDownload }: { items: ZipItem[]; onDownloa
 
   return (
     <div className="panel space-y-4 p-4">
-      <h3 className="font-bold uppercase">Ready for submission</h3>
+      <h3 className="font-bold uppercase">{allReady ? "Ready for submission" : "Your progress"}</h3>
 
       <div className={`flex items-center gap-4 rounded-xl border-3 border-ink p-3 shadow-hard-sm ${allReady ? "bg-ready-tint" : "bg-card"}`}>
         <Ring ready={ready.length} total={items.length} />

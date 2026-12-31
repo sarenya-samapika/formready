@@ -83,6 +83,12 @@ The mockup's invented claims (rule count, "100% client-side", "zero server uploa
 version number, validation report) were left out on purpose; don't add them.
 Git tags: `working-before-redesign` (before Part 5), `working-before-mockup-redesign`.
 
+### Finished (Part 7: heading and README)
+The summary panel is headed "Your progress" until every file passes, then "Ready for
+submission". `README.md` is written for hackathon judges (live link
+https://formready-ten.vercel.app). It states limits and behaviour taken from the code, so
+update it when those change.
+
 ### Design rules
 - Colours are tokens in `globals.css`: cream `paper`, off-white `card`, `ink`, `blue`.
 - 3px ink borders, rounded corners, hard offset shadows with no blur. Buttons press down.
