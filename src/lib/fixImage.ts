@@ -22,7 +22,11 @@ export async function fixImage(url: string, rule: Rule, crop: Crop): Promise<Fix
       context.fillStyle = "white";
       context.fillRect(0, 0, width, height);
       context.imageSmoothingQuality = "high";
-      context.drawImage(image, crop.x, crop.y, crop.width, crop.height, 0, 0, width, height);
+      // Place the whole image so the crop lands on the canvas. Anything outside
+      // the canvas is cut off, and anything the image does not cover stays white.
+      const sx = width / crop.width;
+      const sy = height / crop.height;
+      context.drawImage(image, -crop.x * sx, -crop.y * sy, image.naturalWidth * sx, image.naturalHeight * sy);
       const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/jpeg", quality));
       if (!blob) throw new Error("could not encode");
       return new Uint8Array(await blob.arrayBuffer());

@@ -37,7 +37,9 @@ checks, ready counter, handling of corrupt and unsupported files.
 exact pixel size, JPEG quality search, padding with JPEG comment segments when under the
 minimum KB, white background, EXIF rotation. The result is read back and re-checked; Download
 appears only if it passes. Without required dimensions, a too-large image is also shrunk.
-The crop box cannot zoom out past the image (no added borders).
+The box can zoom out past the image to "Fit whole image", with white borders. Rules with
+`fitWholeImage` (the sample signature) start that way; others start cropped. The notice
+parser should set `fitWholeImage` on signature rules.
 
 ### Left to build
 - Notice parser using Groq: turn a form's notice into rules. Send only the notice,

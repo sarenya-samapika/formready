@@ -2,9 +2,9 @@
 import type { Rule } from "./rules.ts";
 
 export type Size = { width: number; height: number };
-/** A rectangle in the original image's pixels. */
+/** A rectangle in the original image's pixels. It may reach past the image; that part is white. */
 export type Crop = Size & { x: number; y: number };
-/** What the user controls: how far they zoomed in, and the centre of the box. */
+/** What the user controls: zoom (1 fills the box from the image) and the centre of the box. */
 export type CropView = { zoom: number; cx: number; cy: number };
 
 export const MAX_ZOOM = 8;
@@ -23,14 +23,31 @@ export function centredView(source: Size): CropView {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 
-/** The crop box: the given shape, never outside the image. */
+/** The zoom (1 or less) at which the whole image is just inside the box. */
+export function fitZoom(source: Size, aspect: number): number {
+  const scaledHeight = source.height * aspect;
+  return Math.min(source.width, scaledHeight) / Math.max(source.width, scaledHeight);
+}
+
+export function defaultView(rule: Rule, source: Size): CropView {
+  const view = centredView(source);
+  return rule.fitWholeImage ? { ...view, zoom: fitZoom(source, cropAspect(rule, source)) } : view;
+}
+
+/**
+ * The crop box: the given shape, at any zoom from "whole image" to MAX_ZOOM.
+ * Along a side where the image is bigger than the box, the box stays inside the
+ * image. Where the box is bigger, the image is centred in it.
+ */
 export function cropRect(source: Size, aspect: number, view: CropView): Crop {
-  const zoom = clamp(view.zoom, 1, MAX_ZOOM);
+  const zoom = clamp(view.zoom, fitZoom(source, aspect), MAX_ZOOM);
   const width = Math.min(source.width, source.height * aspect) / zoom;
   const height = width / aspect;
+  const place = (centre: number, box: number, image: number) =>
+    box > image ? (image - box) / 2 : clamp(centre - box / 2, 0, image - box);
   return {
-    x: clamp(view.cx - width / 2, 0, Math.max(0, source.width - width)),
-    y: clamp(view.cy - height / 2, 0, Math.max(0, source.height - height)),
+    x: place(view.cx, width, source.width),
+    y: place(view.cy, height, source.height),
     width,
     height,
   };

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { MAX_ZOOM, centredView, cropAspect, cropRect, outputSize, ruleProblem, type CropView, type Size } from "@/lib/fix";
+import { MAX_ZOOM, centredView, cropAspect, cropRect, defaultView, fitZoom, outputSize, ruleProblem, type CropView, type Size } from "@/lib/fix";
 import { fixImage } from "@/lib/fixImage";
 import type { Rule } from "@/lib/rules";
 
@@ -12,7 +12,7 @@ type Props = {
 };
 
 export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
-  const [view, setView] = useState<CropView>(() => centredView(source));
+  const [view, setView] = useState<CropView>(() => defaultView(rule, source));
   const [working, setWorking] = useState(false);
   const [error, setError] = useState("");
   const stage = useRef<HTMLDivElement>(null);
@@ -22,6 +22,9 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
   const aspect = cropAspect(rule, source);
   const crop = cropRect(source, aspect, view);
   const output = outputSize(rule, crop);
+  const minZoom = fitZoom(source, aspect);
+  // The preview shows everything the box can reach: the box at its most zoomed out.
+  const area = cropRect(source, aspect, { ...centredView(source), zoom: minZoom });
 
   /** Change the view, keeping the stored centre inside the image. */
   function update(change: (v: CropView) => CropView) {
@@ -29,7 +32,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
     setView((current) => {
       const next = change(current);
       const box = cropRect(source, aspect, next);
-      const zoom = Math.min(Math.max(next.zoom, 1), MAX_ZOOM);
+      const zoom = Math.min(Math.max(next.zoom, minZoom), MAX_ZOOM);
       return { zoom, cx: box.x + box.width / 2, cy: box.y + box.height / 2 };
     });
   }
@@ -53,7 +56,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
 
   function onPointerMove(e: PointerEvent) {
     if (!drag.current || !stage.current) return;
-    const scale = source.width / stage.current.clientWidth;
+    const scale = area.width / stage.current.clientWidth;
     move((e.clientX - drag.current.x) * scale, (e.clientY - drag.current.y) * scale);
     drag.current = { x: e.clientX, y: e.clientY };
   }
@@ -85,15 +88,15 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
         </p>
       ) : (
         <>
-          <p className="text-sm text-slate-700">Drag the box to choose what to keep. Use the slider to zoom.</p>
+          <p className="text-sm text-slate-700">Drag the box to choose what to keep. Use the slider to zoom. Empty space becomes white.</p>
           <div
             ref={stage}
             tabIndex={0}
             role="group"
             aria-label="Crop box. Arrow keys move it, plus and minus zoom."
-            className="relative mx-auto cursor-move touch-none select-none overflow-hidden"
+            className="relative mx-auto cursor-move touch-none select-none overflow-hidden bg-white outline outline-slate-300"
             // As wide as fits, but never taller than 20rem.
-            style={{ aspectRatio: `${source.width} / ${source.height}`, width: `min(100%, ${(20 * source.width) / source.height}rem)` }}
+            style={{ aspectRatio: aspect, width: `min(100%, ${20 * aspect}rem)` }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               drag.current = { x: e.clientX, y: e.clientY };
@@ -120,14 +123,25 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
           >
             {/* A local object URL, so next/image would add nothing. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={url} alt="" draggable={false} className="size-full" />
+            <img
+              src={url}
+              alt=""
+              draggable={false}
+              className="absolute max-w-none"
+              style={{
+                left: percent(-area.x, area.width),
+                top: percent(-area.y, area.height),
+                width: percent(source.width, area.width),
+                height: percent(source.height, area.height),
+              }}
+            />
             <div
               className="absolute border-2 border-white outline-2 outline-blue-600 shadow-[0_0_0_9999px_rgba(15,23,42,0.6)]"
               style={{
-                left: percent(crop.x, source.width),
-                top: percent(crop.y, source.height),
-                width: percent(crop.width, source.width),
-                height: percent(crop.height, source.height),
+                left: percent(crop.x - area.x, area.width),
+                top: percent(crop.y - area.y, area.height),
+                width: percent(crop.width, area.width),
+                height: percent(crop.height, area.height),
               }}
             />
           </div>
@@ -135,9 +149,9 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
             Zoom
             <input
               type="range"
-              min={1}
+              min={minZoom}
               max={MAX_ZOOM}
-              step={0.01}
+              step="any"
               value={view.zoom}
               onChange={(e) => {
                 const zoom = Number(e.target.value);
@@ -164,8 +178,15 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
             <button type="button" onClick={apply} disabled={working} className={`${button} bg-blue-700 text-white`}>
               {working ? "Working…" : "Make fixed file"}
             </button>
+            <button
+              type="button"
+              onClick={() => update(() => ({ ...centredView(source), zoom: minZoom }))}
+              className={`${button} border border-slate-400`}
+            >
+              Fit whole image
+            </button>
             <button type="button" onClick={() => update(() => centredView(source))} className={`${button} border border-slate-400`}>
-              Centre
+              Fill box
             </button>
           </>
         )}

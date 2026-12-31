@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { checkFile, detectFormat, isTruncated } from "./check.ts";
-import { centredView, cropAspect, cropRect, makeJpeg, outputSize, padJpeg, ruleProblem, type Encode } from "./fix.ts";
+import { centredView, cropAspect, cropRect, defaultView, fitZoom, makeJpeg, outputSize, padJpeg, ruleProblem, type Encode } from "./fix.ts";
 import { SAMPLE_RULES, type Rule } from "./rules.ts";
 
 const photo = SAMPLE_RULES[0];
@@ -30,6 +30,30 @@ test("the default crop is centred, largest, and locked to the rule's shape", () 
 test("zooming shrinks the box and dragging cannot leave the image", () => {
   const crop = cropRect(source, 1, { zoom: 2, cx: -500, cy: 99999 });
   assert.deepEqual(crop, { x: 0, y: 1500, width: 1500, height: 1500 });
+});
+
+test("zooming out fits the whole image, centred, with room for white borders", () => {
+  // Box wider than the image's shape: borders left and right.
+  const wide = cropRect(source, 2, { ...centredView(source), zoom: 0 });
+  assert.deepEqual(wide, { x: -1000, y: 0, width: 6000, height: 3000 });
+  // Box taller than the image's shape: borders above and below.
+  const tall = cropRect(source, 1, { zoom: fitZoom(source, 1), cx: 0, cy: 0 });
+  assert.deepEqual(tall, { x: 0, y: -500, width: 4000, height: 4000 });
+  assert.equal(fitZoom(source, 4000 / 3000), 1);
+});
+
+test("part-way out, the image is centred on the short side and slides on the long one", () => {
+  // A square box 3750 px across: taller than the image, narrower than it.
+  const crop = cropRect(source, 1, { zoom: 0.8, cx: 0, cy: 0 });
+  assert.deepEqual(crop, { x: 0, y: -375, width: 3750, height: 3750 });
+});
+
+test("signatures start fitted and photos start cropped", () => {
+  const [photoRule, signatureRule] = SAMPLE_RULES;
+  assert.equal(defaultView(photoRule, source).zoom, 1);
+  const crop = cropRect(source, cropAspect(signatureRule, source), defaultView(signatureRule, source));
+  assert.ok(crop.x <= 0 && crop.y <= 0);
+  assert.ok(crop.x + crop.width >= source.width && crop.y + crop.height >= source.height);
 });
 
 test("the output size is exact, or follows the crop's shape", () => {
