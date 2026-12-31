@@ -96,7 +96,7 @@ Other commands:
 **General**
 
 - Nothing is saved. Reloading the page clears your rules and files.
-- The current image resizing has not yet been confirmed on a real iPhone or in Safari. Firefox has not been tried.
+- The full flow has been tested on an iPhone 17 in Safari. Firefox, Android and Safari on Mac are untested.
 
 ## Built with Claude Code
 

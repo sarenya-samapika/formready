@@ -98,7 +98,7 @@ scale photos: `drawImage` only at 1:1, resizing in `resize.ts`, always from the 
 Sharpening (0.3, only when shrinking by more than 1.5x) is clamped to neighbouring
 pixels, so no halos. The JPEG quality search already took the highest that fits (now
 tested). The After picture is shown at one image pixel per CSS px, never larger.
-Checked in Chrome only: Playwright's WebKit is blocked by Windows on this PC.
+Playwright's WebKit is blocked by Windows on this PC; the user confirmed it on an iPhone 17.
 
 ### Design rules
 - Colours are tokens in `globals.css`: cream `paper`, off-white `card`, `ink`, `blue`.
@@ -116,4 +116,4 @@ Checked in Chrome only: Playwright's WebKit is blocked by Windows on this PC.
 ### Known limits
 - Crop box has no pinch zoom (slider only)
 - Damaged or cut-off PDFs are not detected
-- The sharper fixer is not yet confirmed on a real iPhone or Safari; Firefox not tried
+- Firefox, Android and Mac Safari are untested (the full flow works on an iPhone 17 in Safari)
