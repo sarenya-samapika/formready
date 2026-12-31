@@ -1,0 +1,93 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { checkFile, detectFormat, isTruncated } from "./check.ts";
+import { centredView, cropAspect, cropRect, makeJpeg, outputSize, padJpeg, ruleProblem, type Encode } from "./fix.ts";
+import { SAMPLE_RULES, type Rule } from "./rules.ts";
+
+const photo = SAMPLE_RULES[0];
+const source = { width: 4000, height: 3000 };
+
+/** A minimal JPEG layout of the given length: SOI, APP0, scan, end marker. */
+function jpeg(length: number): Uint8Array {
+  const bytes = new Uint8Array(length).fill(0x11);
+  bytes.set([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xda, 0x00, 0x02]);
+  bytes.set([0xff, 0xd9], length - 2);
+  return bytes;
+}
+
+/** Pretend encoder: the file grows with quality and pixel count. */
+const encoder = (bytesPerPixel: number): Encode => async ({ width, height }, quality) =>
+  jpeg(Math.max(20, Math.round(width * height * bytesPerPixel * quality)));
+
+test("the default crop is centred, largest, and locked to the rule's shape", () => {
+  const crop = cropRect(source, cropAspect(photo, source), centredView(source));
+  assert.equal(crop.height, 3000);
+  assert.ok(Math.abs(crop.width / crop.height - 200 / 230) < 1e-9);
+  assert.ok(Math.abs(crop.x + crop.width / 2 - 2000) < 1e-9);
+  assert.equal(crop.y, 0);
+});
+
+test("zooming shrinks the box and dragging cannot leave the image", () => {
+  const crop = cropRect(source, 1, { zoom: 2, cx: -500, cy: 99999 });
+  assert.deepEqual(crop, { x: 0, y: 1500, width: 1500, height: 1500 });
+});
+
+test("the output size is exact, or follows the crop's shape", () => {
+  assert.deepEqual(outputSize(photo, { width: 2608.7, height: 3000 }), { width: 200, height: 230 });
+  const anyRule: Rule = { id: "x", label: "Any" };
+  assert.deepEqual(outputSize({ ...anyRule, widthPx: 400 }, source), { width: 400, height: 300 });
+  assert.deepEqual(outputSize({ ...anyRule, heightPx: 300 }, source), { width: 400, height: 300 });
+  assert.deepEqual(outputSize(anyRule, { width: 800, height: 600 }), { width: 800, height: 600 });
+});
+
+test("padding keeps a valid JPEG of the requested size", () => {
+  const original = jpeg(100);
+  for (const target of [104, 500, 65637, 65638, 65640, 200_000]) {
+    const out = padJpeg(original, target);
+    assert.equal(out.length, target);
+    assert.equal(detectFormat(out), "jpeg");
+    assert.equal(isTruncated(out, "jpeg"), false);
+    // Removing the comment segments gives back the original bytes.
+    let at = 8; // after SOI and APP0
+    while (out[at + 1] === 0xfe) at += 2 + ((out[at + 2] << 8) | out[at + 3]);
+    assert.deepEqual([...out.subarray(0, 8), ...out.subarray(at)], [...original]);
+  }
+  assert.equal(padJpeg(original, 101).length, 104);
+  assert.equal(padJpeg(original, 50).length, 100);
+});
+
+async function fixAndCheck(rule: Rule, bytesPerPixel: number) {
+  const result = await makeJpeg(rule, outputSize(rule, source), encoder(bytesPerPixel));
+  assert.ok(result.ok);
+  const info = { sizeBytes: result.bytes.length, format: detectFormat(result.bytes), corrupt: false, ...result.size };
+  assert.deepEqual(checkFile(rule, info).filter((c) => !c.passed), []);
+  return result;
+}
+
+test("lowers quality to get under the maximum", async () => {
+  const result = await fixAndCheck(photo, 2); // about 90 KB at full quality
+  assert.ok(result.quality < 1);
+  assert.equal(result.padded, false);
+});
+
+test("pads a result that is under the minimum", async () => {
+  const result = await fixAndCheck(photo, 0.1); // about 4.5 KB at full quality
+  assert.equal(result.quality, 1);
+  assert.equal(result.padded, true);
+});
+
+test("shrinks the image only when the rule sets no dimensions", async () => {
+  const result = await fixAndCheck({ id: "x", label: "Any", maxKB: 100 }, 0.5);
+  assert.ok(result.size.width < 4000);
+});
+
+test("explains rules that cannot be met", async () => {
+  assert.match(ruleProblem({ ...photo, formats: ["png"] })!, /only make JPEG/);
+  assert.match(ruleProblem({ ...photo, minKB: 60 })!, /minimum size is larger/);
+  assert.match(ruleProblem({ ...photo, widthPx: 10_000, heightPx: 10_000 })!, /too large/);
+  assert.equal(ruleProblem(photo), null);
+
+  const tooSmall = await makeJpeg({ ...photo, minKB: 1, maxKB: 2 }, { width: 200, height: 230 }, encoder(2));
+  assert.ok(!tooSmall.ok);
+  assert.match(tooSmall.reason, /larger than 2 KB/);
+});

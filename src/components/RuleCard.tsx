@@ -2,6 +2,8 @@ import { useState } from "react";
 import { FORMAT_NAMES, dimensionRequirement, sizeRequirement, type Check } from "@/lib/check";
 import type { LoadedFile } from "@/lib/readFile";
 import type { Rule } from "@/lib/rules";
+import { FixPanel } from "./FixPanel";
+import { FixedResult, type Fixed } from "./FixedResult";
 import { RuleEditor } from "./RuleEditor";
 
 export type CardStatus = "empty" | "checking" | "failed" | "passed";
@@ -16,14 +18,20 @@ const STATUS = {
 type Props = {
   rule: Rule;
   file?: LoadedFile;
+  fixed?: Fixed;
   status: CardStatus;
   checks: Check[];
   onFile: (file: File) => void;
   onRemove: () => void;
+  onFixed: (sourceUrl: string, bytes: Uint8Array<ArrayBuffer>, notes: string[]) => Promise<void>;
+  onDiscardFix: () => void;
   onRuleChange: (rule: Rule) => void;
 };
 
-export function RuleCard({ rule, file, status, checks, onFile, onRemove, onRuleChange }: Props) {
+export function RuleCard(props: Props) {
+  const { rule, file, fixed, status, checks, onFile, onRemove, onFixed, onDiscardFix, onRuleChange } = props;
+  // The file the crop box is open for, so choosing another file closes it.
+  const [fixingUrl, setFixingUrl] = useState<string>();
   const [dragging, setDragging] = useState(false);
   const style = STATUS[status];
   const requirements = [
@@ -31,6 +39,11 @@ export function RuleCard({ rule, file, status, checks, onFile, onRemove, onRuleC
     sizeRequirement(rule),
     dimensionRequirement(rule),
   ].filter(Boolean);
+  const url = file?.previewUrl;
+  const { width, height, corrupt } = file?.info ?? {};
+  // Only images the browser can open, and that are not damaged, can be fixed.
+  const source = url && width && height && !corrupt ? { width, height } : undefined;
+  const fixing = source !== undefined && fixingUrl === url;
 
   return (
     <section aria-label={rule.label} className={`space-y-4 rounded-2xl border-2 p-4 ${style.card}`}>
@@ -111,6 +124,34 @@ export function RuleCard({ rule, file, status, checks, onFile, onRemove, onRuleC
           </ul>
         )}
       </div>
+
+      {status === "failed" && source && !fixing && (
+        <button
+          type="button"
+          onClick={() => setFixingUrl(url)}
+          className="min-h-12 w-full rounded-lg bg-blue-700 font-semibold text-white"
+        >
+          Fix it
+        </button>
+      )}
+
+      {fixing && (
+        <FixPanel
+          key={url}
+          rule={rule}
+          url={url!}
+          source={source}
+          onFixed={async (bytes, notes) => {
+            await onFixed(url!, bytes, notes);
+            setFixingUrl(undefined);
+          }}
+          onCancel={() => setFixingUrl(undefined)}
+        />
+      )}
+
+      {file && fixed && !fixing && (
+        <FixedResult original={file} fixed={fixed} passed={status === "passed"} onDiscard={onDiscardFix} />
+      )}
 
       {file && (
         <button type="button" onClick={onRemove} className="min-h-12 w-full rounded-lg border border-slate-400 bg-white font-medium">

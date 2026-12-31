@@ -91,7 +91,7 @@ export function isTruncated(bytes: Uint8Array, format: DetectedFormat | null): b
  * One decimal place. `round` is chosen so a file just over a limit never
  * displays as equal to it (50.01 KB shows as 50.1 KB, not 50 KB).
  */
-function formatKB(bytes: number, round: (n: number) => number = Math.round): string {
+export function formatKB(bytes: number, round: (n: number) => number = Math.round): string {
   if (bytes < 1024) return `${bytes} bytes`;
   return `${round((bytes / 1024) * 10) / 10} KB`;
 }

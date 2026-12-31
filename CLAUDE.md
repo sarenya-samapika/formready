@@ -18,7 +18,11 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/lib/check.ts`: pure checking logic (1 KB = 1024 bytes)
 - `src/lib/check.test.ts`: tests for it
 - `src/lib/readFile.ts`: reads a file in the browser (format from bytes, dimensions)
-- `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`
+- `src/lib/fix.ts`: pure fixer logic (crop box, quality search, JPEG padding, rules that
+  can't be met), tested in `src/lib/fix.test.ts`
+- `src/lib/fixImage.ts`: draws the crop on a canvas and encodes it in the browser
+- `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`,
+  `FixPanel` (crop box), `FixedResult` (before/after, Download)
 - `src/app/page.tsx`: the page
 
 ### Commands
@@ -28,8 +32,14 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 Editable sample rules, a card per rule (drag-and-drop, picker, preview), pass/fail
 checks, ready counter, handling of corrupt and unsupported files.
 
+### Finished (Part 2: fixer)
+"Fix it" on failed image cards: crop box locked to the rule's shape (drag, zoom, keys),
+exact pixel size, JPEG quality search, padding with JPEG comment segments when under the
+minimum KB, white background, EXIF rotation. The result is read back and re-checked; Download
+appears only if it passes. Without required dimensions, a too-large image is also shrunk.
+The crop box cannot zoom out past the image (no added borders).
+
 ### Left to build
-- Fixer: make a failing file meet its rule, in the browser
 - Notice parser using Groq: turn a form's notice into rules. Send only the notice,
   never the user's photo or signature. Keep the API key server-side in `.env.local`.
 - ZIP download of the ready files, created in the browser
