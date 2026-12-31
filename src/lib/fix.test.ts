@@ -115,6 +115,14 @@ test("lowers quality to get under the maximum", async () => {
   assert.equal(result.padded, false);
 });
 
+test("picks the highest quality that fits, not the middle of the range", async () => {
+  const size = { width: 200, height: 230 };
+  const result = await makeJpeg(photo, size, encoder(2));
+  assert.ok(result.ok);
+  const next = await encoder(2)(size, result.quality + 0.01);
+  assert.ok(next.length > photo.maxKB! * 1024);
+});
+
 test("pads a result that is under the minimum", async () => {
   const result = await fixAndCheck(photo, 0.1); // about 4.5 KB at full quality
   assert.equal(result.quality, 1);

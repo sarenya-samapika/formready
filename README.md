@@ -41,7 +41,7 @@ As a check on the AI, numbers and source sentences that are not found in your no
 - Next.js 16 (App Router), React 19, TypeScript
 - Tailwind CSS 4
 - Groq API, model `openai/gpt-oss-120b`, with a strict JSON schema
-- Browser canvas for image fixing, and a small ZIP builder written for this project
+- Image resizing (Lanczos) and ZIP building written for this project, with the browser canvas to read and save JPEGs
 - Node's built-in test runner
 
 ## Run it locally
@@ -96,7 +96,7 @@ Other commands:
 **General**
 
 - Nothing is saved. Reloading the page clears your rules and files.
-- Not yet tried on a real phone, Safari or Firefox.
+- The current image resizing has not yet been confirmed on a real iPhone or in Safari. Firefox has not been tried.
 
 ## Built with Claude Code
 

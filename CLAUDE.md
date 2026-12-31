@@ -20,7 +20,8 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/lib/readFile.ts`: reads a file in the browser (format from bytes, dimensions)
 - `src/lib/fix.ts`: pure fixer logic (crop box, quality search, JPEG padding, rules that
   can't be met), tested in `src/lib/fix.test.ts`
-- `src/lib/fixImage.ts`: draws the crop on a canvas and encodes it in the browser
+- `src/lib/fixImage.ts`: reads the crop's pixels from the original, resizes and encodes
+- `src/lib/resize.ts`: pure Lanczos resize and light sharpening, tested in `src/lib/resize.test.ts`
 - `src/lib/notice.ts`: server-side notice parser (Groq call, schema, reply validation,
   rate limiter), tested with a mocked reply in `src/lib/notice.test.ts`
 - `src/lib/sampleNotice.ts`: the made-up sample notice and the length limit
@@ -89,6 +90,16 @@ submission". `README.md` is written for hackathon judges (live link
 https://formready-ten.vercel.app). It states limits and behaviour taken from the code, so
 update it when those change.
 
+### Finished (Part 8: sharp fixed photos)
+Fixed photos were jagged in Safari (iPhone). Cause: one `drawImage` from full size to
+200 px with `imageSmoothingQuality = "high"`, which WebKit reportedly draws like "low"
+when shrinking (https://github.com/assistant-ui/Alto/pull/5691). Never let the canvas
+scale photos: `drawImage` only at 1:1, resizing in `resize.ts`, always from the original.
+Sharpening (0.3, only when shrinking by more than 1.5x) is clamped to neighbouring
+pixels, so no halos. The JPEG quality search already took the highest that fits (now
+tested). The After picture is shown at one image pixel per CSS px, never larger.
+Checked in Chrome only: Playwright's WebKit is blocked by Windows on this PC.
+
 ### Design rules
 - Colours are tokens in `globals.css`: cream `paper`, off-white `card`, `ink`, `blue`.
 - 3px ink borders, rounded corners, hard offset shadows with no blur. Buttons press down.
@@ -105,4 +116,4 @@ update it when those change.
 ### Known limits
 - Crop box has no pinch zoom (slider only)
 - Damaged or cut-off PDFs are not detected
-- Not yet tried on a real phone, Safari or Firefox
+- The sharper fixer is not yet confirmed on a real iPhone or Safari; Firefox not tried
