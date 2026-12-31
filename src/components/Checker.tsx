@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { checkFile } from "@/lib/check";
 import { readFile, type LoadedFile } from "@/lib/readFile";
 import { SAMPLE_RULES, type Rule } from "@/lib/rules";
+import type { ParsedRule } from "@/lib/notice";
 import type { Fixed } from "./FixedResult";
+import { NoticeBox } from "./NoticeBox";
 import { RuleCard, type CardStatus } from "./RuleCard";
 
 export function Checker() {
@@ -14,6 +16,7 @@ export function Checker() {
   const [fixes, setFixes] = useState<Record<string, Fixed | undefined>>({});
   // Newest request per card, so a slow earlier file cannot overwrite a later one.
   const latest = useRef<Record<string, number>>({});
+  const nextId = useRef(0);
 
   // A file dropped outside a card would otherwise replace the page.
   useEffect(() => {
@@ -63,6 +66,22 @@ export function Checker() {
     setFile(id, undefined);
   }
 
+  function deleteRule(id: string) {
+    handleRemove(id);
+    setRules((all) => all.filter((r) => r.id !== id));
+  }
+
+  const newId = () => `rule-${++nextId.current}`;
+
+  function replaceRules(parsed: ParsedRule[], sample: boolean) {
+    rules.forEach((r) => handleRemove(r.id));
+    setRules(parsed.map((rule) => ({ ...rule, id: newId(), sample })));
+  }
+
+  function addRule() {
+    setRules((all) => [...all, { id: newId(), type: "photo", label: "New upload", formats: ["jpeg"] }]);
+  }
+
   /** Read the fixed file back like any chosen file, so it gets the same checks. */
   async function handleFixed(
     rule: Rule,
@@ -80,7 +99,8 @@ export function Checker() {
   const cards = rules.map((rule) => {
     const file = files[rule.id];
     // Ignore a fix that finished after its original was replaced or removed.
-    const fixed = file && !busy[rule.id] && fixes[rule.id]?.sourceUrl === file.previewUrl ? fixes[rule.id] : undefined;
+    const current = file && !busy[rule.id] && fixes[rule.id]?.sourceUrl === file.previewUrl;
+    const fixed = current && rule.type !== "document" ? fixes[rule.id] : undefined;
     // Once a file has been fixed, the card reports on the fixed version.
     const checks = file && !busy[rule.id] ? checkFile(rule, (fixed?.file ?? file).info) : [];
     let status: CardStatus = "empty";
@@ -92,11 +112,12 @@ export function Checker() {
 
   return (
     <>
+      <NoticeBox onRules={replaceRules} />
       <p
         role="status"
         className="sticky top-0 z-10 border-y border-slate-200 bg-white py-3 text-center text-lg font-semibold"
       >
-        {ready} of {cards.length} files ready
+        {cards.length ? `${ready} of ${cards.length} files ready` : "No rules yet"}
       </p>
       <div className="grid items-start gap-4 p-4 md:grid-cols-2">
         {cards.map(({ rule, ...card }) => (
@@ -106,11 +127,17 @@ export function Checker() {
             {...card}
             onFile={(file) => handleFile(rule.id, file)}
             onRemove={() => handleRemove(rule.id)}
+            onDelete={() => deleteRule(rule.id)}
             onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
             onDiscardFix={() => setFix(rule.id)}
             onRuleChange={(next: Rule) => setRules((all) => all.map((r) => (r.id === next.id ? next : r)))}
           />
         ))}
+      </div>
+      <div className="px-4 pb-8">
+        <button type="button" onClick={addRule} className="min-h-12 w-full rounded-lg border border-slate-400 bg-white font-semibold">
+          Add rule
+        </button>
       </div>
     </>
   );

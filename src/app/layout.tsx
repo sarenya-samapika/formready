@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "FormReady",
-  description: "Check files against exam and job application upload rules, entirely in your browser.",
+  description: "Check files against exam and job application upload rules, in your browser.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

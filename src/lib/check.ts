@@ -103,7 +103,8 @@ export function sizeRequirement({ minKB, maxKB }: Rule): string | null {
   return null;
 }
 
-export function dimensionRequirement({ widthPx, heightPx }: Rule): string | null {
+export function dimensionRequirement({ type, widthPx, heightPx }: Rule): string | null {
+  if (type === "document") return null;
   if (widthPx !== undefined && heightPx !== undefined) return `${widthPx}x${heightPx} px`;
   if (widthPx !== undefined) return `${widthPx} px wide`;
   if (heightPx !== undefined) return `${heightPx} px tall`;

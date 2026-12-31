@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { FORMAT_NAMES, dimensionRequirement, sizeRequirement, type Check } from "@/lib/check";
 import type { LoadedFile } from "@/lib/readFile";
-import type { Rule } from "@/lib/rules";
+import type { FileFormat, Rule } from "@/lib/rules";
 import { FixPanel } from "./FixPanel";
 import { FixedResult, type Fixed } from "./FixedResult";
 import { RuleEditor } from "./RuleEditor";
@@ -15,6 +15,17 @@ const STATUS = {
   passed: { icon: "✓", text: "Ready", card: "border-green-600 bg-green-50", badge: "bg-green-700" },
 };
 
+const MIME: Record<FileFormat, string> = {
+  jpeg: "image/jpeg",
+  png: "image/png",
+  pdf: "application/pdf",
+  gif: "image/gif",
+  webp: "image/webp",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
+  heic: "image/heic",
+};
+
 type Props = {
   rule: Rule;
   file?: LoadedFile;
@@ -26,10 +37,11 @@ type Props = {
   onFixed: (sourceUrl: string, bytes: Uint8Array<ArrayBuffer>, notes: string[], warning?: string) => Promise<void>;
   onDiscardFix: () => void;
   onRuleChange: (rule: Rule) => void;
+  onDelete: () => void;
 };
 
 export function RuleCard(props: Props) {
-  const { rule, file, fixed, status, checks, onFile, onRemove, onFixed, onDiscardFix, onRuleChange } = props;
+  const { rule, file, fixed, status, checks, onFile, onRemove, onFixed, onDiscardFix, onRuleChange, onDelete } = props;
   // The file the crop box is open for, so choosing another file closes it.
   const [fixingUrl, setFixingUrl] = useState<string>();
   const [dragging, setDragging] = useState(false);
@@ -42,7 +54,7 @@ export function RuleCard(props: Props) {
   const url = file?.previewUrl;
   const { width, height, corrupt } = file?.info ?? {};
   // Only images the browser can open, and that are not damaged, can be fixed.
-  const source = url && width && height && !corrupt ? { width, height } : undefined;
+  const source = rule.type !== "document" && url && width && height && !corrupt ? { width, height } : undefined;
   const fixing = source !== undefined && fixingUrl === url;
 
   return (
@@ -51,9 +63,11 @@ export function RuleCard(props: Props) {
         <div>
           <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
             {rule.label}
-            <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase text-amber-900">
-              Sample
-            </span>
+            {rule.sample && (
+              <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase text-amber-900">
+                Sample
+              </span>
+            )}
           </h2>
           <p className="text-sm text-slate-600">{requirements.join(" · ") || "No limits set"}</p>
         </div>
@@ -62,6 +76,22 @@ export function RuleCard(props: Props) {
           {style.text}
         </p>
       </div>
+
+      {rule.source && (
+        <div className="text-sm text-slate-700">
+          <p className="font-medium">From the notice:</p>
+          {rule.source.map((sentence) => (
+            <blockquote key={sentence} className="mt-1 border-l-4 border-slate-300 pl-3 italic">
+              “{sentence}”
+            </blockquote>
+          ))}
+        </div>
+      )}
+      {rule.notes?.map((note) => (
+        <p key={note} className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          {note}
+        </p>
+      ))}
 
       <label
         className={`flex min-h-40 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 text-center focus-within:outline-2 focus-within:outline-blue-600 ${
@@ -95,7 +125,7 @@ export function RuleCard(props: Props) {
         <input
           type="file"
           className="sr-only"
-          accept={rule.formats?.map((f) => `image/${f}`).join(",")}
+          accept={rule.formats?.map((f) => MIME[f]).join(",")}
           onChange={(e) => {
             const picked = e.target.files?.[0];
             if (picked) onFile(picked);
@@ -160,6 +190,9 @@ export function RuleCard(props: Props) {
       )}
 
       <RuleEditor rule={rule} onChange={onRuleChange} />
+      <button type="button" onClick={onDelete} className="min-h-12 w-full rounded-lg font-medium text-red-700 underline">
+        Delete rule
+      </button>
     </section>
   );
 }

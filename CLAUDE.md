@@ -21,8 +21,12 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/lib/fix.ts`: pure fixer logic (crop box, quality search, JPEG padding, rules that
   can't be met), tested in `src/lib/fix.test.ts`
 - `src/lib/fixImage.ts`: draws the crop on a canvas and encodes it in the browser
+- `src/lib/notice.ts`: server-side notice parser (Groq call, schema, reply validation,
+  rate limiter), tested with a mocked reply in `src/lib/notice.test.ts`
+- `src/lib/sampleNotice.ts`: the made-up sample notice and the length limit
+- `src/app/api/rules/route.ts`: POST route that reads `GROQ_API_KEY` and calls the parser
 - `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`,
-  `FixPanel` (crop box), `FixedResult` (before/after, Download)
+  `FixPanel` (crop box), `FixedResult` (before/after, Download), `NoticeBox`
 - `src/app/page.tsx`: the page
 
 ### Commands
@@ -42,8 +46,17 @@ The box can zoom out past the image to "Fit whole image", with white borders. Ru
 parser should set `fitWholeImage` on signature rules. Rules without it count as photo rules:
 they warn when the result has white bars. Before/After previews have a grey border.
 
+### Finished (Part 3: notice parser)
+"Paste your notice" box with a made-up sample. Only the notice text goes to `/api/rules`,
+which calls Groq (`openai/gpt-oss-120b`, a production model, strict JSON schema; check
+https://console.groq.com/docs/models before changing). The key is in `.env.local`
+(gitignored): never open, print or commit it. MB is converted to KB in code. Numbers and
+source sentences not found in the notice are dropped; cm-only sizes leave px empty with a
+note. Rules have a `type`: photo (starts on Fill box), signature (Fit whole image) or
+document (PDF allowed, format and size only, no Fix it). Rules can be added and deleted.
+Limits: 8000 characters; 5 requests a minute per client, 10 a minute and 100 a day overall
+(in memory). On any AI error the existing rules stay.
+
 ### Left to build
-- Notice parser using Groq: turn a form's notice into rules. Send only the notice,
-  never the user's photo or signature. Keep the API key server-side in `.env.local`.
 - ZIP download of the ready files, created in the browser
 - Polish

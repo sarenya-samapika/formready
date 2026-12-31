@@ -1,7 +1,7 @@
 import { FORMAT_NAMES } from "@/lib/check";
-import type { FileFormat, Rule } from "@/lib/rules";
+import type { FileFormat, Rule, UploadType } from "@/lib/rules";
 
-const FORMATS: FileFormat[] = ["jpeg", "png"];
+const FORMATS: FileFormat[] = ["jpeg", "png", "pdf"];
 const NUMBER_FIELDS = [
   { key: "minKB", label: "Min size (KB)" },
   { key: "maxKB", label: "Max size (KB)" },
@@ -13,6 +13,11 @@ const inputClass = "mt-1 block min-h-12 w-full rounded-lg border border-slate-30
 
 export function RuleEditor({ rule, onChange }: { rule: Rule; onChange: (rule: Rule) => void }) {
   const badRange = rule.minKB !== undefined && rule.maxKB !== undefined && rule.minKB > rule.maxKB;
+
+  const type = rule.type ?? "photo";
+  // Other formats from a notice stay visible so they can be unticked.
+  const formats = [...FORMATS, ...(rule.formats ?? []).filter((f) => !FORMATS.includes(f))];
+  const fields = NUMBER_FIELDS.filter(({ key }) => type !== "document" || key === "minKB" || key === "maxKB");
 
   return (
     <details className="rounded-xl border border-slate-200 bg-white">
@@ -27,10 +32,26 @@ export function RuleEditor({ rule, onChange }: { rule: Rule; onChange: (rule: Ru
           />
         </label>
 
+        <label className="block text-sm font-medium">
+          Type
+          <select
+            className={inputClass}
+            value={type}
+            onChange={(e) => {
+              const next = e.target.value as UploadType;
+              onChange({ ...rule, type: next, fitWholeImage: next === "signature" });
+            }}
+          >
+            <option value="photo">Photo (starts on Fill box)</option>
+            <option value="signature">Signature (starts on Fit whole image)</option>
+            <option value="document">Document (format and size only)</option>
+          </select>
+        </label>
+
         <fieldset>
           <legend className="text-sm font-medium">Allowed formats (none ticked means any)</legend>
-          <div className="mt-1 flex gap-6">
-            {FORMATS.map((format) => (
+          <div className="mt-1 flex flex-wrap gap-6">
+            {formats.map((format) => (
               <label key={format} className="flex min-h-12 items-center gap-2">
                 <input
                   type="checkbox"
@@ -48,7 +69,7 @@ export function RuleEditor({ rule, onChange }: { rule: Rule; onChange: (rule: Ru
         </fieldset>
 
         <div className="grid grid-cols-2 gap-3">
-          {NUMBER_FIELDS.map(({ key, label }) => (
+          {fields.map(({ key, label }) => (
             <label key={key} className="block text-sm font-medium">
               {label}
               <input
