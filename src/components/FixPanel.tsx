@@ -39,6 +39,9 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
   const move = (dx: number, dy: number) => update((v) => ({ ...v, cx: v.cx + dx, cy: v.cy + dy }));
   const zoomBy = (factor: number) => update((v) => ({ ...v, zoom: v.zoom * factor }));
 
+  // Opening the panel moves keyboard users to the crop box.
+  useEffect(() => stage.current?.focus(), []);
+
   // React's onWheel cannot stop the page scrolling, so listen directly.
   const onWheel = useRef(zoomBy);
   useEffect(() => {
@@ -78,23 +81,23 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
   }
 
   const percent = (value: number, total: number) => `${(value / total) * 100}%`;
-  const button = "min-h-12 rounded-lg px-5 font-semibold disabled:opacity-50";
+  
 
   return (
-    <div className="space-y-3 rounded-xl border border-slate-300 bg-white p-3">
+    <div className="space-y-3 rounded-xl border border-line bg-paper p-3">
       {problem ? (
-        <p role="alert" className="font-medium text-red-700">
+        <p role="alert" className="font-bold text-failed">
           {problem}
         </p>
       ) : (
         <>
-          <p className="text-sm text-slate-700">Drag the box to choose what to keep. Use the slider to zoom. Empty space becomes white.</p>
+          <p className="text-sm">Drag the box to choose what to keep. Use the slider to zoom. Empty space becomes white.</p>
           <div
             ref={stage}
             tabIndex={0}
             role="group"
             aria-label="Crop box. Arrow keys move it, plus and minus zoom."
-            className="relative mx-auto cursor-move touch-none select-none overflow-hidden bg-white outline outline-slate-300"
+            className="relative mx-auto cursor-move touch-none select-none overflow-hidden bg-white ring-1 ring-edge"
             // As wide as fits, but never taller than 20rem.
             style={{ aspectRatio: aspect, width: `min(100%, ${20 * aspect}rem)` }}
             onPointerDown={(e) => {
@@ -136,7 +139,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
               }}
             />
             <div
-              className="absolute border-2 border-white outline-2 outline-blue-600 shadow-[0_0_0_9999px_rgba(15,23,42,0.6)]"
+              className="absolute border-2 border-white outline-2 outline-ink shadow-[0_0_0_9999px_rgba(15,23,42,0.6)]"
               style={{
                 left: percent(crop.x - area.x, area.width),
                 top: percent(crop.y - area.y, area.height),
@@ -145,7 +148,7 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
               }}
             />
           </div>
-          <label className="block text-sm font-medium">
+          <label className="block text-sm font-bold">
             Zoom
             <input
               type="range"
@@ -160,14 +163,14 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
               className="block min-h-12 w-full"
             />
           </label>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-soft">
             The new file will be a {output.width}x{output.height} px JPEG.
           </p>
         </>
       )}
 
       {error && (
-        <p role="alert" className="font-medium text-red-700">
+        <p role="alert" className="font-bold text-failed">
           {error}
         </p>
       )}
@@ -175,22 +178,22 @@ export function FixPanel({ rule, url, source, onFixed, onCancel }: Props) {
       <div className="flex flex-wrap gap-2">
         {!problem && (
           <>
-            <button type="button" onClick={apply} disabled={working} className={`${button} bg-blue-700 text-white`}>
+            <button type="button" onClick={apply} disabled={working} className="btn btn-primary w-full">
               {working ? "Working…" : "Make fixed file"}
             </button>
             <button
               type="button"
               onClick={() => update(() => ({ ...centredView(source), zoom: minZoom }))}
-              className={`${button} border border-slate-400`}
+              className="btn btn-secondary grow px-3"
             >
               Fit whole image
             </button>
-            <button type="button" onClick={() => update(() => centredView(source))} className={`${button} border border-slate-400`}>
+            <button type="button" onClick={() => update(() => centredView(source))} className="btn btn-secondary grow px-3">
               Fill box
             </button>
           </>
         )}
-        <button type="button" onClick={onCancel} className={`${button} border border-slate-400`}>
+        <button type="button" onClick={onCancel} className="btn btn-secondary grow px-3">
           Cancel
         </button>
       </div>

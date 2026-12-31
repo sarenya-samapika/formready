@@ -29,8 +29,10 @@ Next.js App Router, TypeScript, Tailwind. No database or login.
 - `src/app/api/rules/route.ts`: POST route that reads `GROQ_API_KEY` and calls the parser
 - `src/components/`: `Checker` (state, counter), `RuleCard`, `RuleEditor`,
   `FixPanel` (crop box), `FixedResult` (before/after, Download), `NoticeBox`,
-  `DownloadAll` (ZIP button and not-ready list)
-- `src/app/page.tsx`: the page
+  `DownloadAll` (ZIP button, not-ready list, all-ready panel), `CardMenu` (Edit and Delete),
+  `Step` (numbered section)
+- `src/app/page.tsx`: hero and footer; `layout.tsx`: title, description, fonts;
+  `globals.css`: colours, button and stamp classes; `icon.svg`: favicon
 
 ### Commands
 `npm.cmd run dev` (http://localhost:3000), `npm.cmd test`, `npm.cmd run lint`, `npm.cmd run build`
@@ -68,8 +70,23 @@ aren't ready are listed with the reason. The status bar turns green: "All files 
 The unchanged sample notice uses `SAMPLE_RESULT` (no server call), labelled "Saved sample
 result". If the sample text, prompt or parser changes, update the saved result.
 
+### Finished (Part 5: redesign)
+"Calm exam desk" look. A passing card gets an animated rubber stamp "READY" (no animation
+with reduced motion). Three steps: Paste notice, Add files, Download. Sticky progress bar.
+Cards show name, rules, status, then failed checks and "Fix it"; passed checks and notice
+sentences are collapsed; Edit and Delete are in the "..." menu. Checking, fixing, parsing
+and ZIP code (`src/lib`) were not changed.
+
+### Design rules
+- Colours are tokens in `globals.css`: paper background, white cards, navy `ink`.
+- Green only for ready, red only for failed or errors. Warnings and notes use the navy
+  `.note` style; the Sample badge uses `.tag`.
+- Fonts via `next/font`: Fraunces (headings), Atkinson Hyperlegible Next (body).
+- No purple gradients, glass effects or emoji.
+- Must work at 375 px and 1440 px, by keyboard, with readable contrast.
+
 ### Left to build
-- Polish
+- Nothing planned
 
 ### Known limits
 - Crop box has no pinch zoom (slider only)

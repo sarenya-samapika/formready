@@ -9,6 +9,7 @@ import { DownloadAll } from "./DownloadAll";
 import type { Fixed } from "./FixedResult";
 import { NoticeBox } from "./NoticeBox";
 import { RuleCard, type CardStatus } from "./RuleCard";
+import { Step } from "./Step";
 
 export function Checker() {
   const [rules, setRules] = useState(SAMPLE_RULES);
@@ -18,6 +19,7 @@ export function Checker() {
   // Newest request per card, so a slow earlier file cannot overwrite a later one.
   const latest = useRef<Record<string, number>>({});
   const nextId = useRef(0);
+  const filesHeading = useRef<HTMLHeadingElement>(null);
 
   // A file dropped outside a card would otherwise replace the page.
   useEffect(() => {
@@ -70,6 +72,7 @@ export function Checker() {
   function deleteRule(id: string) {
     handleRemove(id);
     setRules((all) => all.filter((r) => r.id !== id));
+    filesHeading.current?.focus(); // the card that had focus is gone
   }
 
   const newId = () => `rule-${++nextId.current}`;
@@ -119,42 +122,64 @@ export function Checker() {
     problem: problems[status],
   }));
 
+  const summary = allReady
+    ? `All files ready (${ready} of ${cards.length})`
+    : cards.length
+      ? `${ready} of ${cards.length} files ready`
+      : "No rules yet";
+
   return (
     <>
-      <NoticeBox onRules={replaceRules} />
-      <p
-        role="status"
-        className={`sticky top-0 z-10 border-y py-3 text-center text-lg font-semibold ${
-          allReady ? "border-green-800 bg-green-700 text-white" : "border-slate-200 bg-white"
+      <Step number={1} title="Paste notice">
+        <NoticeBox onRules={replaceRules} />
+      </Step>
+
+      {/* Stays in view through steps 2 and 3. */}
+      <div
+        className={`sticky top-0 z-10 -mx-4 mt-4 border-b px-4 py-2 sm:-mx-6 sm:px-6 ${
+          allReady ? "border-ready bg-ready text-white" : "border-line bg-paper"
         }`}
       >
-        {allReady
-          ? `✓ All files ready (${ready} of ${cards.length})`
-          : cards.length
-            ? `${ready} of ${cards.length} files ready`
-            : "No rules yet"}
-      </p>
-      <div className="grid items-start gap-4 p-4 md:grid-cols-2">
-        {cards.map(({ rule, ...card }) => (
-          <RuleCard
-            key={rule.id}
-            rule={rule}
-            {...card}
-            onFile={(file) => handleFile(rule.id, file)}
-            onRemove={() => handleRemove(rule.id)}
-            onDelete={() => deleteRule(rule.id)}
-            onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
-            onDiscardFix={() => setFix(rule.id)}
-            onRuleChange={(next: Rule) => setRules((all) => all.map((r) => (r.id === next.id ? next : r)))}
+        <p role="status" className="font-bold">
+          {summary}
+        </p>
+        <div aria-hidden="true" className={`mt-1 h-2 overflow-hidden rounded-full ${allReady ? "bg-white/30" : "bg-line"}`}>
+          <div
+            className={`h-full rounded-full transition-[width] duration-500 ${allReady ? "bg-white" : "bg-ready"}`}
+            style={{ width: `${cards.length ? (ready / cards.length) * 100 : 0}%` }}
           />
-        ))}
+        </div>
       </div>
-      {cards.length > 0 && <DownloadAll items={zipItems} />}
-      <div className="px-4 pb-8">
-        <button type="button" onClick={addRule} className="min-h-12 w-full rounded-lg border border-slate-400 bg-white font-semibold">
+
+      <Step number={2} title="Add files" headingRef={filesHeading}>
+        <p className="-mt-1 mb-3 text-ink-soft">
+          {rules.some((r) => r.sample)
+            ? "Cards marked Sample are examples. Paste your notice, or edit a card from its ⋯ menu."
+            : "Compare each card with your notice. You can edit a card from its ⋯ menu."}
+        </p>
+        <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {cards.map(({ rule, ...card }) => (
+            <RuleCard
+              key={rule.id}
+              rule={rule}
+              {...card}
+              onFile={(file) => handleFile(rule.id, file)}
+              onRemove={() => handleRemove(rule.id)}
+              onDelete={() => deleteRule(rule.id)}
+              onFixed={(url, bytes, notes, warning) => handleFixed(rule, url, bytes, notes, warning)}
+              onDiscardFix={() => setFix(rule.id)}
+              onRuleChange={(next: Rule) => setRules((all) => all.map((r) => (r.id === next.id ? next : r)))}
+            />
+          ))}
+        </div>
+        <button type="button" onClick={addRule} className="btn btn-secondary mt-4 w-full border-dashed sm:w-auto">
           Add rule
         </button>
-      </div>
+      </Step>
+
+      <Step number={3} title="Download">
+        <DownloadAll items={zipItems} allReady={allReady} />
+      </Step>
     </>
   );
 }

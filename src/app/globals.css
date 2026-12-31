@@ -1,5 +1,98 @@
 @import "tailwindcss";
 
+/* The exam desk: warm paper, white cards, navy ink. Green means ready, red means failed. */
+@theme inline {
+  --color-paper: #f7f4ec;
+  --color-paper-deep: #efeadd;
+  --color-ink: #14213d;
+  --color-ink-hover: #243660;
+  --color-ink-soft: #49536b;
+  --color-line: #d9d2c0;
+  /* 3:1 on white and paper, for the edges of controls. */
+  --color-edge: #7d7a70;
+  --color-ready: #17663a;
+  --color-ready-tint: #eaf5ee;
+  --color-failed: #a8251c;
+  --color-failed-tint: #fcefed;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-heading), Georgia, serif;
+}
+
 :root {
   color-scheme: light;
+  accent-color: var(--color-ink);
+}
+
+html {
+  /* Keeps a focused control from hiding under the sticky progress bar. */
+  scroll-padding-top: 6rem;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border-2 px-5 text-center font-bold disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply border-ink bg-ink text-white hover:bg-ink-hover disabled:border-line disabled:bg-paper-deep disabled:text-ink-soft;
+  }
+  .btn-secondary {
+    @apply border-edge bg-white text-ink hover:border-ink hover:bg-paper disabled:opacity-50;
+  }
+  .btn-quiet {
+    @apply inline-flex min-h-11 items-center rounded-lg px-2 font-bold text-ink underline underline-offset-4 hover:bg-paper;
+  }
+  .field {
+    @apply mt-1 block min-h-12 w-full rounded-lg border border-edge bg-white px-3 text-base;
+  }
+  .note {
+    @apply rounded-r-lg border-l-4 border-ink bg-paper px-3 py-2 text-sm;
+  }
+  .tag {
+    @apply rounded border border-dashed border-ink-soft px-1.5 py-0.5 font-sans text-xs font-bold tracking-wide text-ink-soft uppercase;
+  }
+
+  /* A rubber stamp: double ring, worn ink, slightly crooked. */
+  .stamp {
+    @apply inline-block rounded-lg border-ready px-3 py-1 font-display font-black tracking-[0.18em] text-ready uppercase;
+    border-style: double;
+    border-width: 6px;
+    transform: rotate(-7deg);
+    animation: stamp 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+}
+
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: scale(2.2) rotate(-18deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.92) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-7deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }

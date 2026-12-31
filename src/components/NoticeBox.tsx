@@ -45,43 +45,29 @@ export function NoticeBox({ onRules }: Props) {
     setWorking(false);
   }
 
-  const button = "min-h-12 rounded-lg px-5 font-semibold disabled:opacity-50";
-
   return (
-    <section aria-label="Paste your notice" className="m-4 space-y-3 rounded-2xl border-2 border-blue-200 bg-white p-4">
-      <label htmlFor="notice" className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-        Paste your notice
-        {isSample && (
-          <span className="rounded-md bg-amber-200 px-2 py-0.5 text-xs font-bold uppercase text-amber-900">
-            Sample – made-up exam
-          </span>
-        )}
-      </label>
-      <p className="rounded-lg bg-blue-50 p-3 text-sm font-medium text-blue-900">
-        Only the notice text is sent to AI. Your files stay on your device.
-      </p>
+    <div className="space-y-3 rounded-2xl border border-line bg-white p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="notice" className="font-bold">
+          Upload instructions from your form’s notice
+        </label>
+        {isSample && <span className="tag">Sample – made-up exam</span>}
+      </div>
       <textarea
         id="notice"
-        rows={7}
+        rows={2}
         value={notice}
         onChange={(e) => {
           setNotice(e.target.value);
           setError("");
           setDone("");
         }}
-        placeholder="Paste the upload instructions from your form's notice. Leave out personal details."
-        className="block w-full rounded-lg border border-slate-300 p-3 text-base"
+        aria-describedby="notice-help"
+        placeholder="Paste them here. Leave out personal details."
+        className="field resize-y py-3"
       />
-      <p className={`text-sm ${tooLong ? "font-medium text-red-700" : "text-slate-600"}`}>
-        {notice.length} of {MAX_NOTICE_CHARS} characters. Making a checklist replaces the cards below.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={makeChecklist}
-          disabled={working || !notice.trim() || tooLong}
-          className={`${button} bg-blue-700 text-white`}
-        >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <button type="button" onClick={makeChecklist} disabled={working || !notice.trim() || tooLong} className="btn btn-primary">
           {working ? "Reading notice…" : "Make my checklist"}
         </button>
         <button
@@ -92,15 +78,21 @@ export function NoticeBox({ onRules }: Props) {
             setDone("");
           }}
           disabled={working}
-          className={`${button} border border-slate-400`}
+          className="btn btn-secondary"
         >
           Try a sample notice
         </button>
+        <p id="notice-help" className="text-sm text-ink-soft sm:ml-auto sm:text-right">
+          <span className={tooLong ? "font-bold text-failed" : ""}>
+            {notice.length} of {MAX_NOTICE_CHARS} characters.
+          </span>{" "}
+          A new checklist replaces the cards below.
+        </p>
       </div>
       <div aria-live="polite">
-        {error && <p className="font-medium text-red-700">{error}</p>}
-        {done && <p className="font-medium text-green-800">{done}</p>}
+        {error && <p className="font-bold text-failed">{error}</p>}
+        {done && <p className="note font-bold">{done}</p>}
       </div>
-    </section>
+    </div>
   );
 }
